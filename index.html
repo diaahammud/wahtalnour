@@ -21,6 +21,102 @@
     <canvas id="specialFxCanvas" class="special-fx-canvas" aria-hidden="true"></canvas>
     <div class="shooting-stars-layer" id="shootingStarsLayer" aria-hidden="true"></div>
 
+    <!-- شريط أفضل 3 متسابقين وحالة الحساب في رأس الموقع -->
+    <div class="top-podium-bar" id="topPodiumBar" aria-label="أفضل ثلاثة متسابقين">
+        <div class="top-podium-inner">
+            <div class="podium-header-tag">
+                <span class="podium-crown">👑</span>
+                <span>أفضل 3 متسابقين</span>
+            </div>
+            <div class="podium-list" id="topThreeList"></div>
+            <div class="auth-status-box" id="authStatusBox">
+                <span class="active-user-chip" id="activeUserChip">زائر</span>
+                <button type="button" class="auth-action-btn" id="openAuthModalBtn">إنشاء حساب / تسجيل دخول</button>
+                <button type="button" class="auth-settings-btn" id="openSettingsModalBtn" hidden>⚙️ الإعدادات</button>
+                <button type="button" class="auth-logout-btn" id="logoutBtn" hidden>خروج</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إنشاء الحساب وتسجيل الدخول -->
+    <div class="auth-modal-backdrop" id="authModal" hidden role="dialog" aria-modal="true"
+        aria-labelledby="authModalTitle">
+        <div class="auth-modal-card">
+            <div class="auth-modal-head">
+                <h2 id="authModalTitle" class="auth-modal-title">حساب المتسابق في واحة النور</h2>
+                <button type="button" class="auth-close-btn" id="closeAuthModalBtn" aria-label="إغلاق">✕</button>
+            </div>
+            <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab active" id="tabLoginBtn" role="tab" aria-selected="true">تسجيل
+                    الدخول</button>
+                <button type="button" class="auth-tab" id="tabRegisterBtn" role="tab" aria-selected="false">إنشاء حساب
+                    جديد</button>
+            </div>
+            <form id="authForm" class="auth-form" novalidate>
+                <div class="auth-field">
+                    <label for="authNameInput">اسم المستخدم</label>
+                    <input type="text" id="authNameInput" placeholder="أدخل اسم المستخدم" maxlength="32" required />
+                </div>
+                <div class="auth-field">
+                    <label for="authPinInput">كلمة السر</label>
+                    <input type="password" id="authPinInput" placeholder="••••" maxlength="16" required />
+                </div>
+                <p class="auth-feedback" id="authFeedback" aria-live="polite"></p>
+                <button type="submit" class="auth-submit-btn" id="authSubmitBtn">دخول إلى حسابي</button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- نافذة إعدادات الحساب وتغيير الاسم والصورة وحالة الاتصال -->
+    <div class="auth-modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true"
+        aria-labelledby="settingsModalTitle">
+        <div class="auth-modal-card settings-modal-card">
+            <div class="auth-modal-head">
+                <h2 id="settingsModalTitle" class="auth-modal-title">إعدادات الحساب</h2>
+                <button type="button" class="auth-close-btn" id="closeSettingsModalBtn" aria-label="إغلاق">✕</button>
+            </div>
+
+            <div class="settings-profile-header">
+                <div class="settings-avatar-preview-wrap">
+                    <img id="settingsAvatarPreview" src="icon.png" alt="صورة الحساب" class="settings-avatar-img" />
+                    <span class="online-dot is-online" id="settingsPresenceDot" title="متصل الآن"></span>
+                </div>
+                <div class="settings-profile-meta">
+                    <div id="settingsCurrentNameDisplay" class="settings-current-name">—</div>
+                    <div id="settingsPresenceText" class="settings-presence-text">🟢 متصل الآن</div>
+                    <div id="settingsLastSeenText" class="settings-last-seen-text">آخر ظهور: الآن</div>
+                </div>
+            </div>
+
+            <form id="settingsForm" class="auth-form" novalidate>
+                <div class="auth-field">
+                    <label for="settingsNameInput">تغيير اسم المستخدم</label>
+                    <input type="text" id="settingsNameInput" placeholder="أدخل الاسم الجديد" maxlength="32" required />
+                </div>
+
+                <div class="auth-field">
+                    <label for="settingsAvatarFileInput">تغيير صورة الحساب</label>
+                    <div class="avatar-upload-row">
+                        <input type="file" id="settingsAvatarFileInput" accept="image/*" class="avatar-file-input" />
+                        <button type="button" class="avatar-reset-btn" id="resetAvatarBtn">إزالة الصورة</button>
+                    </div>
+                </div>
+
+                <div class="auth-field">
+                    <label for="settingsVisibilitySelect">حالة الظهور والاتصال</label>
+                    <select id="settingsVisibilitySelect" class="settings-select">
+                        <option value="online">متصل الآن (ظهور نشط)</option>
+                        <option value="away">في وضع الخفاء / غير متصل</option>
+                    </select>
+                </div>
+
+                <p class="auth-feedback" id="settingsFeedback" aria-live="polite"></p>
+                <button type="submit" class="auth-submit-btn" id="saveSettingsBtn">حفظ الإعدادات</button>
+            </form>
+        </div>
+    </div>
+
     <!-- شريط علوي أنيق للتنقل والصوت -->
     <header class="site-header">
         <div class="brand-wrap">
@@ -29,6 +125,29 @@
                 <span class="hero-brand-badge"><span class="ornament-glyph">❖</span> واحة النور <span
                         class="ornament-glyph">❖</span></span>
             </h1>
+            <div class="top-social-actions" aria-label="روابط الدعم والتواصل">
+                <a href="https://ko-fi.com/diaahammud" target="_blank" rel="noopener noreferrer"
+                    class="social-fx-btn kofi-fx-btn" title="ادعم واحة النور على Ko-fi">
+                    <span class="social-btn-shine" aria-hidden="true"></span>
+                    <svg class="social-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="currentColor"
+                            d="M20 4H3a1 1 0 0 0-1 1v9a5 5 0 0 0 5 5h7a5 5 0 0 0 5-5v-1h1a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm1 6a1 1 0 0 1-1 1h-1V6h1a1 1 0 0 1 1 1v3zm-8.5 5.6c-.2.15-.45.15-.65 0-.85-.63-3.35-2.63-3.35-4.65A2.15 2.15 0 0 1 8.55 8.8c.67 0 1.28.31 1.65.85.37-.54.98-.85 1.65-.85a2.15 2.15 0 0 1 2.15 2.15c0 2.02-2.5 4.02-3.35 4.65z" />
+                    </svg>
+                    <span class="social-btn-label">دعم Ko-fi</span>
+                    <span class="social-btn-pulse" aria-hidden="true"></span>
+                </a>
+
+                <a href="https://www.instagram.com/cuprhh" target="_blank" rel="noopener noreferrer"
+                    class="social-fx-btn insta-fx-btn" title="حساب الإنستغرام @cuprhh">
+                    <span class="social-btn-shine" aria-hidden="true"></span>
+                    <svg class="social-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="currentColor"
+                            d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
+                    </svg>
+                    <span class="social-btn-label">إنستغرام @cuprhh</span>
+                    <span class="social-btn-pulse" aria-hidden="true"></span>
+                </a>
+            </div>
         </div>
 
         <div class="header-controls">
@@ -91,6 +210,17 @@
                         <span>ابدأ / ابدئي لعبة إكمال الآيات الآن</span>
                         <span class="btn-arrow">←</span>
                     </button>
+                </article>
+
+                <!-- بطاقة المتسابقين المسجلين وأعلى النقاط -->
+                <article class="game-card leaderboard-card">
+                    <div class="card-glow" aria-hidden="true"></div>
+                    <div class="card-icon-badge">🏅</div>
+                    <h2 class="card-heading">المتسابقون وأعلى النقاط</h2>
+                    <p class="card-desc">
+                        قائمة المتسابقين المسجلين في واحة النور مرتبة حسب أعلى مجموع نقاط في المسابقة وإكمال الآيات.
+                    </p>
+                    <div class="contestants-board-wrap" id="contestantsDirectory"></div>
                 </article>
             </div>
         </section>
@@ -272,6 +402,7 @@
     </footer>
 
     <audio id="gameAudio" src="song1.mp3" loop preload="metadata" playsinline webkit-playsinline></audio>
+    <script src="storage.js"></script>
     <script src="script.js"></script>
 </body>
 

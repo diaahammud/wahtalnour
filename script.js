@@ -690,6 +690,8 @@ function finishQuizGame() {
     const prevHigh = loadSavedInt(STORAGE_KEYS.quizHigh, 0);
     const best = Math.max(prevHigh, qState.score);
     saveValue(STORAGE_KEYS.quizHigh, best);
+    WahaStorage.saveScore("quiz", best);
+    renderContestantsAndTopThree();
 
     els.quizPlayArea.hidden = true;
     els.quizResultArea.hidden = false;
@@ -859,6 +861,8 @@ function finishVerseGame() {
     const prevHigh = loadSavedInt(STORAGE_KEYS.verseHigh, 0);
     const best = Math.max(prevHigh, vState.score);
     saveValue(STORAGE_KEYS.verseHigh, best);
+    WahaStorage.saveScore("verse", best);
+    renderContestantsAndTopThree();
 
     els.versePlayArea.hidden = true;
     els.verseResultArea.hidden = false;
@@ -948,6 +952,51 @@ function initSpecialBackgroundFx() {
     }
 }
 
+function initTopSocialSpecialFx() {
+    const buttons = document.querySelectorAll(".social-fx-btn");
+    if (!buttons.length) return;
+
+    buttons.forEach((btn) => {
+        btn.addEventListener("pointerenter", () => {
+            const shine = btn.querySelector(".social-btn-shine");
+            if (shine) {
+                shine.style.animation = "none";
+                void shine.offsetWidth;
+                shine.style.animation = "socialBtnSweep 1.1s ease-out forwards";
+            }
+        });
+
+        btn.addEventListener("click", () => {
+            const rect = btn.getBoundingClientRect();
+            const sparkCount = 8;
+            for (let i = 0; i < sparkCount; i++) {
+                const spark = document.createElement("span");
+                const angle = (Math.PI * 2 * i) / sparkCount;
+                const dist = 22 + Math.random() * 14;
+                spark.style.position = "fixed";
+                spark.style.left = `${rect.left + rect.width / 2}px`;
+                spark.style.top = `${rect.top + rect.height / 2}px`;
+                spark.style.width = "6px";
+                spark.style.height = "6px";
+                spark.style.borderRadius = "50%";
+                spark.style.pointerEvents = "none";
+                spark.style.zIndex = "9999";
+                spark.style.background = btn.classList.contains("kofi-fx-btn") ? "#fde6a8" : "#f9a8d4";
+                spark.style.boxShadow = `0 0 8px ${spark.style.background}`;
+                spark.style.transition = "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease";
+                document.body.appendChild(spark);
+
+                requestAnimationFrame(() => {
+                    spark.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.2)`;
+                    spark.style.opacity = "0";
+                });
+
+                setTimeout(() => spark.remove(), 600);
+            }
+        });
+    });
+}
+
 function bindEvents() {
     els.navHubBtn.addEventListener("click", () => switchView("hub"));
     els.navQuizBtn.addEventListener("click", () => switchView("quiz"));
@@ -974,6 +1023,348 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     initAudioControls();
     initSpecialBackgroundFx();
+    initTopSocialSpecialFx();
+    initContestantAuthSystem();
     bindEvents();
     switchView("hub");
 });
+
+
+
+
+let authMode = "login"; // "login" | "register"
+let pendingAvatarDataUrl = null; // null = لم يتغير، "" = إزالة الصورة، "data:image/..." = صورة جديدة
+
+function compressImageFileToDataUrl(file, maxSize = 180, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("يرجى اختيار ملف صورة صالح."));
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                let w = img.width || maxSize;
+                let h = img.height || maxSize;
+                if (w > h && w > maxSize) {
+                    h = Math.round((h * maxSize) / w);
+                    w = maxSize;
+                } else if (h >= w && h > maxSize) {
+                    w = Math.round((w * maxSize) / h);
+                    h = maxSize;
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) {
+                    resolve(String(reader.result || ""));
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = () => reject(new Error("تعذر قراءة الصورة المختارة."));
+            img.src = String(reader.result || "");
+        };
+        reader.onerror = () => reject(new Error("حدث خطأ أثناء رفع الصورة."));
+        reader.readAsDataURL(file);
+    });
+}
+
+function renderContestantsAndTopThree() {
+    const topThreeEl = document.getElementById("topThreeList");
+    const directoryEl = document.getElementById("contestantsDirectory");
+    const chipEl = document.getElementById("activeUserChip");
+    const settingsBtn = document.getElementById("openSettingsModalBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const openBtn = document.getElementById("openAuthModalBtn");
+
+    const activeProfile = WahaStorage.getActiveUserProfile();
+    const activeName = activeProfile ? activeProfile.name : "";
+    const users = WahaStorage.getLeaderboard();
+
+    if (chipEl) {
+        if (activeProfile) {
+            const isOnline = WahaStorage.computeOnlineState(activeProfile);
+            chipEl.innerHTML = `
+                <img src="${activeProfile.avatar || "icon.png"}" alt="" class="chip-avatar" />
+                <span>${activeProfile.name}</span>
+                <span class="presence-dot ${isOnline ? "online" : "offline"}" title="${isOnline ? "متصل" : "غير متصل"}"></span>
+            `;
+        } else {
+            chipEl.textContent = "وضع الزائر";
+        }
+    }
+
+    if (settingsBtn) {
+        settingsBtn.hidden = !activeName;
+    }
+    if (logoutBtn) {
+        logoutBtn.hidden = !activeName;
+    }
+    if (openBtn) {
+        openBtn.textContent = activeName ? "تبديل الحساب" : "إنشاء حساب / تسجيل دخول";
+    }
+
+    if (topThreeEl) {
+        const medals = ["🥇", "🥈", "🥉"];
+        if (!users.length) {
+            topThreeEl.innerHTML = `<span class="podium-pill">لا يوجد متسابقون مسجلون بعد — سجل حسابك لتتصدر القائمة</span>`;
+        } else {
+            topThreeEl.innerHTML = users
+                .slice(0, 3)
+                .map(
+                    (u, i) => `
+                <span class="podium-pill rank-${i + 1}">
+                    <span>${medals[i]}</span>
+                    <img src="${u.avatar || "icon.png"}" alt="${u.name}" class="podium-avatar" />
+                    <span>${u.name}</span>
+                    <span class="presence-dot ${u.isOnline ? "online" : "offline"}" title="${u.lastSeenText}"></span>
+                    <strong>${u.totalHigh} نقطة</strong>
+                </span>`
+                )
+                .join("");
+        }
+    }
+
+    if (directoryEl) {
+        if (!users.length) {
+            directoryEl.innerHTML = `
+                <div class="contestant-row-card">
+                    <div class="contestant-name-wrap">
+                        <span class="contestant-rank-name">لا توجد حسابات مسجلة حالياً</span>
+                        <span class="contestant-sub-meta">اضغط على "إنشاء حساب / تسجيل دخول" في الأعلى لإضافة اسمك وتسجيل نقاطك</span>
+                    </div>
+                </div>`;
+        } else {
+            directoryEl.innerHTML = users
+                .map((u, i) => {
+                    const isCurrent = u.name === activeName;
+                    return `
+                    <div class="contestant-row-card ${isCurrent ? "is-current" : ""}">
+                        <div class="contestant-profile-left">
+                            <div class="contestant-avatar-box">
+                                <img src="${u.avatar || "icon.png"}" alt="${u.name}" class="contestant-avatar-img" />
+                                <span class="presence-dot ${u.isOnline ? "online" : "offline"}"></span>
+                            </div>
+                            <div class="contestant-name-wrap">
+                                <span class="contestant-rank-name">#${i + 1} — ${u.name} ${isCurrent ? "(أنت)" : ""}</span>
+                                <span class="contestant-presence-line ${u.isOnline ? "is-online" : "is-offline"}">
+                                    ${u.isOnline ? "🟢 متصل الآن" : "⚪ " + u.lastSeenText}
+                                </span>
+                                <span class="contestant-sub-meta">مسابقة: ${u.quizHigh} • آيات: ${u.verseHigh}</span>
+                            </div>
+                        </div>
+                        <span class="contestant-pts-badge">${u.totalHigh} ⭐</span>
+                    </div>`;
+                })
+                .join("");
+        }
+    }
+}
+
+function setAuthTab(mode) {
+    authMode = mode;
+    const tabLogin = document.getElementById("tabLoginBtn");
+    const tabRegister = document.getElementById("tabRegisterBtn");
+    const submitBtn = document.getElementById("authSubmitBtn");
+    const feedback = document.getElementById("authFeedback");
+
+    if (tabLogin) {
+        tabLogin.classList.toggle("active", mode === "login");
+        tabLogin.setAttribute("aria-selected", String(mode === "login"));
+    }
+    if (tabRegister) {
+        tabRegister.classList.toggle("active", mode === "register");
+        tabRegister.setAttribute("aria-selected", String(mode === "register"));
+    }
+    if (submitBtn) {
+        submitBtn.textContent = mode === "login" ? "دخول إلى حسابي" : "إنشاء الحساب وتسجيل الدخول";
+    }
+    if (feedback) {
+        feedback.textContent = "";
+    }
+}
+
+function initSettingsModal() {
+    const modal = document.getElementById("settingsModal");
+    const openBtn = document.getElementById("openSettingsModalBtn");
+    const closeBtn = document.getElementById("closeSettingsModalBtn");
+    const form = document.getElementById("settingsForm");
+    const nameInput = document.getElementById("settingsNameInput");
+    const fileInput = document.getElementById("settingsAvatarFileInput");
+    const resetAvatarBtn = document.getElementById("resetAvatarBtn");
+    const visibilitySelect = document.getElementById("settingsVisibilitySelect");
+    const avatarPreview = document.getElementById("settingsAvatarPreview");
+    const presenceDot = document.getElementById("settingsPresenceDot");
+    const currentNameDisplay = document.getElementById("settingsCurrentNameDisplay");
+    const presenceText = document.getElementById("settingsPresenceText");
+    const lastSeenText = document.getElementById("settingsLastSeenText");
+    const feedback = document.getElementById("settingsFeedback");
+
+    function hydrateSettingsModal() {
+        const profile = WahaStorage.getActiveUserProfile();
+        if (!profile) return;
+
+        pendingAvatarDataUrl = null;
+        if (nameInput) nameInput.value = profile.name;
+        if (fileInput) fileInput.value = "";
+        if (visibilitySelect) visibilitySelect.value = profile.visibilityMode || "online";
+        if (avatarPreview) avatarPreview.src = profile.avatar || "icon.png";
+        if (currentNameDisplay) currentNameDisplay.textContent = profile.name;
+
+        const isOnline = WahaStorage.computeOnlineState(profile);
+        if (presenceDot) {
+            presenceDot.classList.toggle("is-online", isOnline);
+            presenceDot.classList.toggle("is-offline", !isOnline);
+        }
+        if (presenceText) {
+            presenceText.textContent = isOnline ? "🟢 متصل الآن" : "⚪ غير متصل / مخفي";
+        }
+        if (lastSeenText) {
+            lastSeenText.textContent = WahaStorage.formatLastSeenArabic(profile.lastSeen, isOnline);
+        }
+        if (feedback) {
+            feedback.textContent = "";
+        }
+    }
+
+    function openSettings() {
+        if (!modal || !WahaStorage.getActiveUserProfile()) return;
+        hydrateSettingsModal();
+        modal.hidden = false;
+        setTimeout(() => nameInput && nameInput.focus(), 40);
+    }
+
+    function closeSettings() {
+        if (!modal) return;
+        modal.hidden = true;
+    }
+
+    if (openBtn) openBtn.addEventListener("click", openSettings);
+    if (closeBtn) closeBtn.addEventListener("click", closeSettings);
+    if (modal) {
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeSettings();
+        });
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener("change", async () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageFileToDataUrl(file, 180, 0.82);
+                pendingAvatarDataUrl = dataUrl;
+                if (avatarPreview) avatarPreview.src = dataUrl || "icon.png";
+                if (feedback) feedback.textContent = "";
+            } catch (err) {
+                if (feedback) {
+                    feedback.textContent = err && err.message ? err.message : "تعذر تحميل الصورة.";
+                }
+            }
+        });
+    }
+
+    if (resetAvatarBtn) {
+        resetAvatarBtn.addEventListener("click", () => {
+            pendingAvatarDataUrl = "";
+            if (fileInput) fileInput.value = "";
+            if (avatarPreview) avatarPreview.src = "icon.png";
+        });
+    }
+
+    if (form) {
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const newName = nameInput ? nameInput.value : "";
+            const visibilityMode = visibilitySelect ? visibilitySelect.value : "online";
+
+            const res = WahaStorage.updateAccountSettings({
+                newName,
+                avatarDataUrl: pendingAvatarDataUrl === null ? undefined : pendingAvatarDataUrl,
+                visibilityMode
+            });
+
+            if (!res.ok) {
+                if (feedback) feedback.textContent = res.message;
+                return;
+            }
+
+            renderContestantsAndTopThree();
+            closeSettings();
+        });
+    }
+}
+
+function initContestantAuthSystem() {
+    const modal = document.getElementById("authModal");
+    const openBtn = document.getElementById("openAuthModalBtn");
+    const closeBtn = document.getElementById("closeAuthModalBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const tabLogin = document.getElementById("tabLoginBtn");
+    const tabRegister = document.getElementById("tabRegisterBtn");
+    const form = document.getElementById("authForm");
+    const nameInput = document.getElementById("authNameInput");
+    const pinInput = document.getElementById("authPinInput");
+    const feedback = document.getElementById("authFeedback");
+
+    function openModal() {
+        if (!modal) return;
+        modal.hidden = false;
+        if (feedback) feedback.textContent = "";
+        setTimeout(() => nameInput && nameInput.focus(), 40);
+    }
+
+    function closeModal() {
+        if (!modal) return;
+        modal.hidden = true;
+    }
+
+    if (openBtn) openBtn.addEventListener("click", openModal);
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (modal) {
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeModal();
+        });
+    }
+
+    if (tabLogin) tabLogin.addEventListener("click", () => setAuthTab("login"));
+    if (tabRegister) tabRegister.addEventListener("click", () => setAuthTab("register"));
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+            WahaStorage.logoutAccount();
+            renderContestantsAndTopThree();
+        });
+    }
+
+    if (form) {
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const rawName = nameInput ? nameInput.value : "";
+            const rawPass = pinInput ? pinInput.value : "";
+
+            const result =
+                authMode === "register"
+                    ? WahaStorage.registerAccount(rawName, rawPass)
+                    : WahaStorage.loginAccount(rawName, rawPass);
+
+            if (!result.ok) {
+                if (feedback) feedback.textContent = result.message;
+                return;
+            }
+
+            renderContestantsAndTopThree();
+            closeModal();
+            form.reset();
+        });
+    }
+
+    initSettingsModal();
+    WahaStorage.subscribe(renderContestantsAndTopThree);
+    renderContestantsAndTopThree();
+    WahaStorage.startPresenceEngine();
+}
