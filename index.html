@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
+    <link rel="shortcut icon" type="image/png" href="icon.png" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <title>✦ واحة النور ✦</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <!-- خلفية خاصة مستوحاة من القباب والمحاريب والنجوم الذهبية -->
+    <div class="special-bg" aria-hidden="true"></div>
+    <div class="geometric-pattern" aria-hidden="true"></div>
+    <div class="ambient-light-beams" aria-hidden="true"></div>
+
+    <!-- تأثير خاص: لوحة الجزيئات الذهبية والنجمية + الشهب النورانية -->
+    <canvas id="specialFxCanvas" class="special-fx-canvas" aria-hidden="true"></canvas>
+    <div class="shooting-stars-layer" id="shootingStarsLayer" aria-hidden="true"></div>
+
+    <!-- شريط علوي أنيق للتنقل والصوت -->
+    <header class="site-header">
+        <div class="brand-wrap">
+            <h1 class="site-title">
+                <img src="icon.png" alt="شعار واحة النور" class="site-logo-img" />
+                <span class="hero-brand-badge"><span class="ornament-glyph">❖</span> واحة النور <span
+                        class="ornament-glyph">❖</span></span>
+            </h1>
+        </div>
+
+        <div class="header-controls">
+            <button type="button" class="nav-pill active" id="navHubBtn">الرئيسية</button>
+            <button type="button" class="nav-pill" id="navQuizBtn">المسابقة الدينية</button>
+            <button type="button" class="nav-pill" id="navVerseBtn">إكمال الآيات</button>
+
+            <div class="audio-box" id="audioBox">
+                <button type="button" class="mute-btn" id="muteBtn" title="تشغيل أو كتم الصوت"
+                    aria-label="تشغيل أو كتم الصوت">🔊</button>
+                <div class="eq-bars" id="eqBars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+                <input type="range" id="volumeSlider" class="vol-slider" dir="ltr" min="0" max="1" step="0.01"
+                    value="0.7" aria-label="مستوى الصوت" />
+                <span class="vol-label" id="volLabel" dir="ltr">70%</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- الواجهة الرئيسية لاختيار إحدى اللعبتين -->
+        <section class="hub-section" id="hubSection">
+            <div class="games-grid">
+                <!-- بطاقة اللعبة الأولى -->
+                <article class="game-card quiz-card">
+                    <div class="card-glow" aria-hidden="true"></div>
+                    <div class="card-icon-badge">🕌</div>
+                    <h2 class="card-heading">مسابقة الأسئلة الدينية</h2>
+                    <p class="card-desc">
+                        100 سؤال إسلامي متنوع في السيرة والقرآن والعبادات والصحابة والأنبياء بترتيب عشوائي متجدد، مؤقت
+                        20 ثانية، ووسائل مساعدة ذكية تُجدّد عند السؤال 50.
+                    </p>
+                    <ul class="card-features">
+                        <li>⏱️ مؤقت 20 ثانية لكل سؤال</li>
+                        <li>🛟 3 وسائل مساعدة قابلة للتجديد</li>
+                        <li>🏆 حفظ أعلى نتيجة تلقائياً</li>
+                    </ul>
+                    <button type="button" class="start-game-btn" id="startQuizCardBtn">
+                        <span>ابدأ / ابدئي المسابقة الدينية الآن</span>
+                        <span class="btn-arrow">←</span>
+                    </button>
+                </article>
+
+                <!-- بطاقة اللعبة الثانية -->
+                <article class="game-card verse-card">
+                    <div class="card-glow" aria-hidden="true"></div>
+                    <div class="card-icon-badge">📖</div>
+                    <h2 class="card-heading">لعبة إكمال الآيات</h2>
+                    <p class="card-desc">
+                        اختبار تفاعلي لإكمال الكلمات القرآنية في آيات مختارة مع عرض اسم السورة وتفسير ميسّر واضح لمدة 10
+                        ثوانٍ بعد كل إجابة لتعميق التدبّر.
+                    </p>
+                    <ul class="card-features">
+                        <li>✨ خط قرآني واضح ومضيء</li>
+                        <li>📜 تفسير ميسّر لمدة 10 ثوانٍ</li>
+                        <li>⚡ نظام نقاط متدرج مع السرعة</li>
+                    </ul>
+                    <button type="button" class="start-verse-btn" id="startVerseCardBtn">
+                        <span>ابدأ / ابدئي لعبة إكمال الآيات الآن</span>
+                        <span class="btn-arrow">←</span>
+                    </button>
+                </article>
+            </div>
+        </section>
+
+        <!-- قسم اللعبة الأولى: المسابقة الإسلامية -->
+        <section class="play-section" id="quizSection" hidden>
+            <div class="stage-card quiz-panel">
+                <div class="stage-top-bar">
+                    <div class="badges-group">
+                        <span class="stat-pill pill-count" id="quizCounter">السؤال 1 / 100</span>
+                        <span class="stat-pill pill-score" id="quizScore">النقاط: 0 ⭐</span>
+                        <span class="stat-pill pill-streak" id="quizStreak">🔥 0</span>
+                    </div>
+
+                    <div class="timer-circle-wrap" id="quizTimerWrap" aria-label="الوقت المتبقي">
+                        <svg class="timer-svg" viewBox="0 0 48 48">
+                            <circle class="timer-track" cx="24" cy="24" r="20"></circle>
+                            <circle class="timer-fill" id="timerRingProgress" cx="24" cy="24" r="20"></circle>
+                        </svg>
+                        <span class="timer-num" id="quizTimerText">20</span>
+                    </div>
+                </div>
+
+                <div class="progress-bar-wrap" aria-hidden="true">
+                    <div class="progress-bar-fill" id="quizProgressFill" style="width: 1%;"></div>
+                </div>
+
+                <div class="notice-banner" id="quizBanner" hidden aria-live="polite"></div>
+
+                <div id="quizPlayArea">
+                    <div class="question-card-box">
+                        <p class="question-text" id="quizQuestionText">جاري تحميل السؤال...</p>
+                    </div>
+
+                    <div class="options-grid" id="quizOptionsGrid"></div>
+
+                    <div class="lifelines-box">
+                        <div class="lifelines-top">
+                            <span class="lifelines-label">وسائل المساعدة (تُجدّد عند السؤال 50)</span>
+                            <span class="lifelines-stage" id="lifelinesPhase">المرحلة الأولى (1 - 49)</span>
+                        </div>
+                        <div class="lifelines-grid">
+                            <button type="button" class="life-btn" id="lifeline5050">
+                                <span class="life-ico">✂️</span>
+                                <span class="life-title">حذف إجابتين</span>
+                                <span class="life-state" id="status5050">متاحة</span>
+                            </button>
+                            <button type="button" class="life-btn" id="lifelineFreeze">
+                                <span class="life-ico">⏸️</span>
+                                <span class="life-title">إيقاف الوقت</span>
+                                <span class="life-state" id="statusFreeze">متاحة</span>
+                            </button>
+                            <button type="button" class="life-btn" id="lifelineHint">
+                                <span class="life-ico">💡</span>
+                                <span class="life-title">تلميح ذكي</span>
+                                <span class="life-state" id="statusHint">متاحة</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-panel" id="quizResultArea" hidden>
+                    <div class="result-badge-icon">🏆✨</div>
+                    <h2 class="result-heading" id="resultTitle">ما شاء الله! أتممت / أتممتِ المسابقة</h2>
+                    <p class="result-msg" id="resultSubtitle">بارك الله في علمك / علمكِ وزادك / وزادكِ نوراً ومعرفة</p>
+
+                    <div class="result-metrics">
+                        <div class="metric-card">
+                            <span class="metric-lbl">مجموع النقاط</span>
+                            <span class="metric-val" id="finalScoreVal">0</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-lbl">الإجابات الصحيحة</span>
+                            <span class="metric-val" id="finalCorrectVal">0 / 100</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-lbl">أعلى نتيجة مسجلة</span>
+                            <span class="metric-val" id="highScoreVal">0</span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="restart-btn" id="restartQuizBtn">ابدأ / ابدئي جولة جديدة بترتيب عشوائي
+                        🔄</button>
+                </div>
+
+                <div class="stage-footer-actions">
+                    <button type="button" class="back-hub-btn" id="backFromQuizBtn">العودة إلى اختيار الألعاب
+                        🏠</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم اللعبة الثانية: إكمال الآيات -->
+        <section class="play-section" id="verseSection" hidden>
+            <div class="stage-card verse-panel">
+                <div class="stage-top-bar">
+                    <div class="badges-group">
+                        <span class="stat-pill pill-count" id="verseCounter">الآية 1 / 67</span>
+                        <span class="stat-pill pill-score" id="verseScore">النقاط: 0 ⭐</span>
+                        <span class="stat-pill pill-streak" id="verseStreak">🔥 0</span>
+                    </div>
+
+                    <div class="timer-circle-wrap" id="verseTimerWrap" aria-label="الوقت المتبقي">
+                        <svg class="timer-svg" viewBox="0 0 48 48">
+                            <circle class="timer-track" cx="24" cy="24" r="20"></circle>
+                            <circle class="timer-fill" id="verseTimerRingProgress" cx="24" cy="24" r="20"></circle>
+                        </svg>
+                        <span class="timer-num" id="verseTimerText">20</span>
+                    </div>
+                </div>
+
+                <div class="progress-bar-wrap" aria-hidden="true">
+                    <div class="progress-bar-fill" id="verseProgressFill" style="width: 1.5%;"></div>
+                </div>
+
+                <div class="surah-meta-row">
+                    <span class="surah-chip" id="verseSurahBadge">📖 سورة الفاتحة</span>
+                    <span class="penalty-tag">خطأ أو انتهاء الوقت: -50 نقطة</span>
+                </div>
+
+                <div class="notice-banner" id="verseBanner" hidden aria-live="polite"></div>
+
+                <div id="versePlayArea">
+                    <div class="verse-display-box">
+                        <p class="verse-display-text" id="verseText" dir="rtl">جاري تحميل الآية...</p>
+                    </div>
+
+                    <div class="options-grid" id="verseOptionsGrid"></div>
+
+                    <div class="tafsir-card" id="verseTafsirBox" hidden aria-live="polite">
+                        <div class="tafsir-top">
+                            <span class="tafsir-heading">✨ تفسير الآية الكريمة</span>
+                            <div class="tafsir-actions">
+                                <span class="tafsir-timer" id="verseTafsirCountdown">10 ث</span>
+                                <button type="button" class="skip-tafsir-btn" id="skipTafsirBtn">تخطي التفسير
+                                    ⏭️</button>
+                            </div>
+                        </div>
+                        <p class="tafsir-content" id="verseTafsirText"></p>
+                    </div>
+                </div>
+
+                <div class="result-panel" id="verseResultArea" hidden>
+                    <div class="result-badge-icon">📖✨</div>
+                    <h2 class="result-heading" id="verseResultTitle">ما شاء الله! أتممت / أتممتِ الجولة</h2>
+                    <p class="result-msg" id="verseResultSubtitle">جعل الله القرآن ربيع قلبك / قلبكِ ونور صدرك / صدركِ
+                    </p>
+
+                    <div class="result-metrics">
+                        <div class="metric-card">
+                            <span class="metric-lbl">مجموع النقاط</span>
+                            <span class="metric-val" id="verseFinalScoreVal">0</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-lbl">الآيات الصحيحة</span>
+                            <span class="metric-val" id="verseFinalCorrectVal">0 / 67</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-lbl">أعلى نتيجة مسجلة</span>
+                            <span class="metric-val" id="verseHighScoreVal">0</span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="restart-btn" id="restartVerseBtn">ابدأ / ابدئي جولة جديدة بترتيب عشوائي
+                        🔄</button>
+                </div>
+
+                <div class="stage-footer-actions">
+                    <button type="button" class="back-hub-btn" id="backFromVerseBtn">العودة إلى اختيار الألعاب
+                        🏠</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p class="copyright-text">تطوير وبرمجة: <strong>ضياء حمود</strong> — جميع حقوق النشر محفوظة © <span
+                id="copyrightYear">2026</span> <span class="brand-name-fx">واحة النور</span></p>
+    </footer>
+
+    <audio id="gameAudio" src="song1.mp3" loop preload="metadata" playsinline webkit-playsinline></audio>
+    <script src="script.js"></script>
+</body>
+
+</html>
